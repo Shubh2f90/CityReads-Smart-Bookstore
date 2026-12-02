@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 from collections import defaultdict
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.deps import get_db
 from app.schemas import OrderCreate, OrderItemOut, OrderOut
@@ -124,8 +124,14 @@ def create_order(payload: OrderCreate, conn: sqlite3.Connection = Depends(get_db
 
 
 @router.get("", response_model=list[OrderOut])
-def list_orders(conn: sqlite3.Connection = Depends(get_db)) -> list[OrderOut]:
-    orders = conn.execute("SELECT id FROM orders ORDER BY id").fetchall()
+def list_orders(
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    conn: sqlite3.Connection = Depends(get_db),
+) -> list[OrderOut]:
+    orders = conn.execute(
+        "SELECT id FROM orders ORDER BY id LIMIT ? OFFSET ?", (limit, offset)
+    ).fetchall()
     return [_load_order(conn, row["id"]) for row in orders]
 
 
