@@ -43,6 +43,8 @@ def create_book(payload: BookCreate, conn: sqlite3.Connection = Depends(get_db))
 @router.get("", response_model=list[BookOut])
 def list_books(
     q: str | None = Query(default=None, description="Search title, author, or ISBN"),
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
     conn: sqlite3.Connection = Depends(get_db),
 ) -> list[BookOut]:
     if q:
@@ -52,11 +54,14 @@ def list_books(
             SELECT * FROM books
             WHERE title LIKE ? OR author LIKE ? OR IFNULL(isbn, '') LIKE ?
             ORDER BY id
+            LIMIT ? OFFSET ?
             """,
-            (like, like, like),
+            (like, like, like, limit, offset),
         ).fetchall()
     else:
-        rows = conn.execute("SELECT * FROM books ORDER BY id").fetchall()
+        rows = conn.execute(
+            "SELECT * FROM books ORDER BY id LIMIT ? OFFSET ?", (limit, offset)
+        ).fetchall()
     return [BookOut(**dict(row)) for row in rows]
 
 

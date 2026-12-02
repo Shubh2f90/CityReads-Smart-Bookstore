@@ -82,3 +82,18 @@ def test_duplicate_isbn(client):
     assert client.post("/books", json=payload).status_code == 201
     conflict = client.post("/books", json={**payload, "title": "Book B"})
     assert conflict.status_code == 409
+
+
+def test_book_list_pagination(client):
+    for i in range(5):
+        client.post("/books", json={"title": f"Book {i}", "author": "A", "price": 5, "stock": 1})
+
+    first = client.get("/books", params={"limit": 2, "offset": 0}).json()
+    second = client.get("/books", params={"limit": 2, "offset": 2}).json()
+
+    assert [b["title"] for b in first] == ["Book 0", "Book 1"]
+    assert [b["title"] for b in second] == ["Book 2", "Book 3"]
+
+
+def test_book_list_rejects_bad_limit(client):
+    assert client.get("/books", params={"limit": 0}).status_code == 422

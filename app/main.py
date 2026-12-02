@@ -27,7 +27,7 @@ app = FastAPI(
         "MVP bookstore backend: books, customers, inventory-safe orders, and SQL reports. "
         "Use this Swagger UI as the demo frontend."
     ),
-    version="0.1.0",
+    version="0.2.0",
     lifespan=lifespan,
 )
 

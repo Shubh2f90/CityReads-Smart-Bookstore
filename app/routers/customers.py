@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.deps import get_db
 from app.schemas import CustomerCreate, CustomerOut
@@ -33,8 +33,14 @@ def create_customer(
 
 
 @router.get("", response_model=list[CustomerOut])
-def list_customers(conn: sqlite3.Connection = Depends(get_db)) -> list[CustomerOut]:
-    rows = conn.execute("SELECT * FROM customers ORDER BY id").fetchall()
+def list_customers(
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    conn: sqlite3.Connection = Depends(get_db),
+) -> list[CustomerOut]:
+    rows = conn.execute(
+        "SELECT * FROM customers ORDER BY id LIMIT ? OFFSET ?", (limit, offset)
+    ).fetchall()
     return [CustomerOut(**dict(row)) for row in rows]
 
 
