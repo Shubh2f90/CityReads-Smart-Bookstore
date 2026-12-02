@@ -111,6 +111,7 @@ class OrderOut(BaseModel):
     customer_id: int
     total: float
     created_at: str
+    status: str
     items: list[OrderItemOut]
 
 

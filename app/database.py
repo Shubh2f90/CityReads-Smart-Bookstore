@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS orders (
     customer_id INTEGER NOT NULL,
     total REAL NOT NULL CHECK (total >= 0),
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    status TEXT NOT NULL DEFAULT 'placed' CHECK (status IN ('placed', 'cancelled')),
     FOREIGN KEY (customer_id) REFERENCES customers(id)
 );
 
@@ -66,11 +67,23 @@ def get_connection(db_path: Path | None = None) -> sqlite3.Connection:
     return conn
 
 
+def _migrate(conn: sqlite3.Connection) -> None:
+    """Upgrade databases created before a column existed.
+
+    CREATE TABLE IF NOT EXISTS never alters an existing table, so older
+    bookstore.db files need the new `orders.status` column added by hand.
+    """
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(orders)")}
+    if "status" not in columns:
+        conn.execute("ALTER TABLE orders ADD COLUMN status TEXT NOT NULL DEFAULT 'placed'")
+
+
 def init_db(db_path: Path | None = None) -> None:
     """Create tables and indexes if they do not already exist."""
     conn = get_connection(db_path)
     try:
         conn.executescript(SCHEMA_SQL)
+        _migrate(conn)
         conn.commit()
     finally:
         conn.close()

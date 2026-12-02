@@ -19,6 +19,7 @@ def total_sales(conn: sqlite3.Connection = Depends(get_db)) -> SalesReport:
         SELECT COUNT(*) AS order_count,
                COALESCE(SUM(total), 0) AS total_sales
         FROM orders
+        WHERE status = 'placed'
         """
     ).fetchone()
     return SalesReport(order_count=row["order_count"], total_sales=row["total_sales"])
@@ -38,6 +39,7 @@ def best_sellers(
                COALESCE(SUM(oi.line_total), 0) AS revenue
         FROM books b
         JOIN order_items oi ON oi.book_id = b.id
+        JOIN orders o ON o.id = oi.order_id AND o.status = 'placed'
         GROUP BY b.id, b.title, b.author
         ORDER BY copies_sold DESC, revenue DESC, b.id
         LIMIT ?

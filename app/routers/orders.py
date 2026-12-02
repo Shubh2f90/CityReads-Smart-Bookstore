@@ -26,6 +26,7 @@ def _load_order(conn: sqlite3.Connection, order_id: int) -> OrderOut:
         customer_id=order["customer_id"],
         total=order["total"],
         created_at=order["created_at"],
+        status=order["status"],
         items=[OrderItemOut(**dict(item)) for item in items],
     )
 
@@ -137,4 +138,37 @@ def list_orders(
 
 @router.get("/{order_id}", response_model=OrderOut)
 def get_order(order_id: int, conn: sqlite3.Connection = Depends(get_db)) -> OrderOut:
+    return _load_order(conn, order_id)
+
+
+@router.post("/{order_id}/cancel", response_model=OrderOut)
+def cancel_order(order_id: int, conn: sqlite3.Connection = Depends(get_db)) -> OrderOut:
+    """Cancel an order and put its books back in stock, in one transaction.
+
+    The order row is kept (status = 'cancelled') so history is not lost.
+    Cancelling twice returns 409 so stock can never be restored twice.
+    """
+    try:
+        order = conn.execute("SELECT status FROM orders WHERE id = ?", (order_id,)).fetchone()
+        if order is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
+        if order["status"] == "cancelled":
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT, detail="Order is already cancelled"
+            )
+
+        items = conn.execute(
+            "SELECT book_id, quantity FROM order_items WHERE order_id = ?", (order_id,)
+        ).fetchall()
+        for item in items:
+            conn.execute(
+                "UPDATE books SET stock = stock + ? WHERE id = ?",
+                (item["quantity"], item["book_id"]),
+            )
+        conn.execute("UPDATE orders SET status = 'cancelled' WHERE id = ?", (order_id,))
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+
     return _load_order(conn, order_id)
