@@ -4,8 +4,14 @@
 
 A small Python backend for a bookstore. It manages books and customers, places inventory-safe orders, and runs SQL reports. There is no custom frontend: the demo UI is FastAPI's built-in Swagger page at `/docs`.
 
-This MVP is meant to be something you can run locally, test, and explain in an interview.
+**Tech stack:** Python, FastAPI, SQLite, Pydantic, pytest, GitHub Actions
 
+**Features**
+- Book catalog with search and pagination
+- Inventory-safe orders: stock is checked and updated in one transaction
+- Order cancellation that restores stock
+- SQL reports: sales, best sellers, low stock, order summaries
+- 26 automated tests, run on every push by CI
 ## Project overview
 
 CityReads needs a single API that a clerk could use to:
@@ -60,15 +66,17 @@ Optional: copy `.env.example` to `.env`. The app currently reads `DATABASE_PATH`
 ## Run the API
 
 ```powershell
-.\.venv\Scripts\uvicorn.exe app.main:app --reload
+python -m uvicorn app.main:app --reload
 ```
 
-Then open:
-
-- Swagger UI: http://127.0.0.1:8000/docs
-- Health check: http://127.0.0.1:8000/health
-
 Tables are created automatically in `data/bookstore.db` the first time the app starts.
+
+## Demo
+
+After starting the server, these addresses work **on your own computer only**:
+
+- Swagger UI: `http://127.0.0.1:8000/docs`
+- Health check: `http://127.0.0.1:8000/health`
 
 ## API examples
 
@@ -169,23 +177,20 @@ Tests use a temporary SQLite file, not `data/bookstore.db`. They cover:
 - Prices are stored as floating-point numbers. A production system would usually store integer cents.
 - No authentication, so anyone who can reach the API can change data.
 - No payments, shipping, tax, discounts, or returns.
-- Library loans mentioned in the original idea are not in this MVP.
 - Email checks are basic (`@` and a dot in the domain), not a full RFC parser.
+
 
 ## Roadmap
 
 - [x] Inventory-safe orders, SQL reports, tests, CI
 - [x] Pagination and order cancellation
 - [ ] Store prices as integer cents
-- [ ] Library loans (borrow/return with due dates)
 - [ ] Authentication for clerk endpoints
 - [ ] Docker image and deployment
 
-## Interview talking points
+## Design decisions
 
-- **Why FastAPI?** Automatic docs, type hints, and Pydantic validation with little boilerplate.
-- **Why sqlite3 instead of an ORM?** The SQL (JOINs, CHECK, transactions) is the skill this project is meant to show.
+- **Why sqlite3 instead of an ORM?** The SQL (joins, constraints, transactions) is the skill this project shows.
 - **Why a transaction on checkout?** Stock and the order must change together or not at all.
-- **Why 409 for stock?** The request is syntactically valid, but it conflicts with current inventory.
-- **How does cancellation stay safe?** Stock is restored and the status flips inside one transaction, and a second cancel returns 409, so stock is never restored twice.
-- **Why keep cancelled orders?** Deleting rows loses history; a status column keeps an audit trail and reports simply filter on it.
+- **Why 409 for low stock?** The request is valid, but it conflicts with current inventory.
+- **Why keep cancelled orders?** A status column keeps history; reports simply filter on it.
