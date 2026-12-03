@@ -62,13 +62,14 @@ Optional: copy `.env.example` to `.env`. The app currently reads `DATABASE_PATH`
 ```powershell
 .\.venv\Scripts\uvicorn.exe app.main:app --reload
 ```
+## Demo
 
-Then open:
+![Swagger UI](docs/swagger.png)
 
-- Swagger UI: http://127.0.0.1:8000/docs
-- Health check: http://127.0.0.1:8000/health
+After starting the server, these addresses work **on your own computer only**:
 
-Tables are created automatically in `data/bookstore.db` the first time the app starts.
+- Swagger UI: `http://127.0.0.1:8000/docs`
+- Health check: `http://127.0.0.1:8000/health`
 
 ## API examples
 
